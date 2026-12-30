@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>تطبيق المبرمج</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;background:#140d07;color:#fff7e6;font-family:Tahoma,Arial,sans-serif;padding:14px;max-width:760px;margin-inline:auto}
+h1{font-size:22px}section,article{background:#22170d;border:1px solid #c9952b55;border-radius:18px;padding:14px;margin-bottom:12px}
+input,button{box-sizing:border-box;padding:11px;border-radius:11px;font-size:15px;border:1px solid #c9952b66;background:#0e0905;color:#fff7e6}
+input{width:100%;margin-bottom:8px}button{cursor:pointer;background:#3a2813;font-weight:bold}.pri{background:#f5b90f;color:#1a1005;border:0}.red{background:#7f1d1d}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}small{color:#d6b98a;display:block;margin-top:4px}code{direction:ltr;display:inline-block;color:#ffd86b;user-select:all}b.tag{font-size:13px;padding:3px 9px;border-radius:9px;background:#3a2813}[hidden]{display:none!important}
+</style></head><body>
+<h1>🛠️ تطبيق المبرمج</h1>
+<section id="login"><input id="url" dir="ltr" placeholder="رابط سيرفر المبرمج .../exec"><input id="key" type="password" dir="ltr" placeholder="مفتاح المبرمج"><button class="pri" id="enter">دخول</button></section>
+<div id="app" hidden>
+<section><b>كود الربط</b><small>الصقه في كل نسخة كاشير بتسطبها عشان تظهر هنا.</small><div class="row"><button id="copyLink">نسخ كود الربط</button><button id="logout">خروج</button></div></section>
+<section><b>إضافة جهاز بكود الجهاز</b><input id="newId" dir="ltr" placeholder="XXXX-XXXX-XXXX-XXXX"><input id="newNote" placeholder="اسم العميل"><button class="pri" id="add">إضافة</button></section>
+<input id="q" placeholder="🔍 ابحث باسم العميل أو المكان أو الكود">
+<div id="list"></div></div>
+<p id="msg"></p>
+<script>
+const $=id=>document.getElementById(id), esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+let conf=null, devices=[];
+try{conf=JSON.parse(localStorage.getItem("kashier_dev"))}catch(e){}
+async function api(body){
+  const r=await fetch(conf.url,{method:"POST",body:JSON.stringify({...body,key:conf.key})});
+  const d=await r.json(); if(!d.ok) throw new Error(d.error); return d;
+}
+async function load(){
+  try{devices=(await api({action:"list"})).devices; $("login").hidden=true; $("app").hidden=false; localStorage.setItem("kashier_dev",JSON.stringify(conf)); $("msg").textContent=""; draw();}
+  catch(e){$("msg").textContent="⚠️ "+e.message}
+}
+function draw(){
+  if(document.activeElement&&document.activeElement.closest("#list")&&document.activeElement.tagName==="INPUT")return;
+  const q=$("q").value.trim().toLowerCase();
+  $("list").innerHTML=devices.filter(d=>[d.note,d.cafe,d.id].join(" ").toLowerCase().includes(q)).map(d=>{
+    const on=d.seen&&Date.now()-d.seen<180000, days=d.expires?Math.max(0,Math.ceil((d.expires-Date.now())/86400000)):null;
+    const state=d.locked?"🔒 مقفول":d.isActive?"✅ مفعّل":days===null?"لسه متوصلش":days?"⏳ باقي "+days+" يوم":"انتهت المدة";
+    return `<article data-id="${d.id}"><b>${esc(d.note||"من غير اسم")}</b> <b class="tag">${state}</b>
+    <small>${on?"🟢 متصل":"⚪ "+(d.seen?"آخر ظهور "+new Date(d.seen).toLocaleString("ar-EG"):"لسه ماظهرش")} · ${esc(d.cafe)} · <code>${d.id}</code></small>
+    <div class="row"><button class="${d.locked?"pri":"red"}" data-a="lock">${d.locked?"فتح القفل":"قفل التطبيق"}</button><button data-a="days">زود مدة</button><button data-a="on">تفعيل</button><button data-a="off">إلغاء التفعيل</button><button data-a="name">تعديل الاسم</button><button data-a="del">حذف</button></div></article>`}).join("")||"<section>مفيش أجهزة.</section>";
+}
+async function act(body){try{await api(body);await load();$("msg").textContent="✅ اتبعت، والجهاز هينفذه خلال دقيقة لو متصل."}catch(e){$("msg").textContent="⚠️ "+e.message}}
+$("list").onclick=e=>{
+  const b=e.target.closest("button"); if(!b)return;
+  const d=devices.find(x=>x.id===b.closest("article").dataset.id), set=o=>act({action:"set",id:d.id,...o}), who=d.note||d.id, a=b.dataset.a;
+  if(a==="lock"){if(confirm((d.locked?"فتح ":"قفل ")+who+"؟"))set({locked:!d.locked})}
+  if(a==="days"){const n=Number(prompt("تزود كام يوم؟","7"));if(n>0)set({addDays:n})}
+  if(a==="on"){if(confirm("تفعيل "+who+" تفعيل كامل؟"))set({activated:true})}
+  if(a==="off"){if(confirm("إلغاء تفعيل "+who+"؟"))set({activated:false})}
+  if(a==="name"){const n=prompt("اسم العميل",d.note||"");if(n!==null)set({note:n})}
+  if(a==="del"){if(d.locked)$("msg").textContent="افتح القفل الأول قبل الحذف.";else if(confirm("حذف "+who+" من القائمة؟"))act({action:"remove",id:d.id})}
+};
+$("enter").onclick=()=>{conf={url:$("url").value.trim(),key:$("key").value.trim()};load()};
+$("add").onclick=()=>act({action:"set",id:$("newId").value.trim().toUpperCase(),note:$("newNote").value});
+$("copyLink").onclick=()=>navigator.clipboard.writeText(conf.url).then(()=>$("msg").textContent="اتنسخ كود الربط.");
+$("logout").onclick=()=>{localStorage.removeItem("kashier_dev");location.reload()};
+$("q").oninput=draw;
+if(conf)load(); setInterval(()=>{if(!$("app").hidden&&!document.hidden)load()},30000);
+</script></body></html>
