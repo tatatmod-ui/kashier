@@ -36,7 +36,7 @@ function draw(){
     const state=d.locked?"🔒 مقفول":d.isActive?"✅ مفعّل":days===null?"لسه متوصلش":days?"⏳ باقي "+days+" يوم":"انتهت المدة";
     return `<article data-id="${d.id}"><b>${esc(d.note||"من غير اسم")}</b> <b class="tag">${state}</b>
     <small>${on?"🟢 متصل":"⚪ "+(d.seen?"آخر ظهور "+new Date(d.seen).toLocaleString("ar-EG"):"لسه ماظهرش")} · ${esc(d.cafe)} · <code>${d.id}</code></small>
-    <div class="row"><button class="${d.locked?"pri":"red"}" data-a="lock">${d.locked?"فتح القفل":"قفل التطبيق"}</button><button data-a="days">زود مدة</button><button data-a="on">تفعيل</button><button data-a="off">إلغاء التفعيل</button><button data-a="name">تعديل الاسم</button><button data-a="del">حذف</button></div></article>`}).join("")||"<section>مفيش أجهزة.</section>";
+    <div class="row"><button class="${d.locked?"pri":"red"}" data-a="lock">${d.locked?"فتح القفل":"قفل التطبيق"}</button><button data-a="days">زود مدة</button><button data-a="less">قلل مدة</button><button data-a="on">تفعيل</button><button data-a="off">إلغاء التفعيل</button><button data-a="name">تعديل الاسم</button><button data-a="del">حذف</button></div></article>`}).join("")||"<section>مفيش أجهزة.</section>";
 }
 async function act(body){try{await api(body);await load();$("msg").textContent="✅ اتبعت، والجهاز هينفذه خلال دقيقة لو متصل."}catch(e){$("msg").textContent="⚠️ "+e.message}}
 $("list").onclick=e=>{
@@ -44,6 +44,7 @@ $("list").onclick=e=>{
   const d=devices.find(x=>x.id===b.closest("article").dataset.id), set=o=>act({action:"set",id:d.id,...o}), who=d.note||d.id, a=b.dataset.a;
   if(a==="lock"){if(confirm((d.locked?"فتح ":"قفل ")+who+"؟"))set({locked:!d.locked})}
   if(a==="days"){const n=Number(prompt("تزود كام يوم؟","7"));if(n>0)set({addDays:n})}
+  if(a==="less"){const n=Number(prompt("تقلل كام يوم؟","7"));if(n>0)set({addDays:-n})}
   if(a==="on"){if(confirm("تفعيل "+who+" تفعيل كامل؟"))set({activated:true})}
   if(a==="off"){if(confirm("إلغاء تفعيل "+who+"؟"))set({activated:false})}
   if(a==="name"){const n=prompt("اسم العميل",d.note||"");if(n!==null)set({note:n})}
