@@ -4517,6 +4517,9 @@ renderOwnerDashboard = function () {
   };
 };
 setInterval(pull, 10000);
+/* دخول تلقائي لحد ما المالك يعمل خروج */
+if (CLOUD().url && CLOUD().key) $("#btnLoginOwner").click();
+window.addEventListener("online", () => { if (!currentRole && CLOUD().url) $("#btnLoginOwner").click(); });
 </script>
 </body>
 </html>
