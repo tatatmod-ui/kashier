@@ -4518,8 +4518,26 @@ renderOwnerDashboard = function () {
 };
 setInterval(pull, 10000);
 /* دخول تلقائي لحد ما المالك يعمل خروج */
-if (CLOUD().url && CLOUD().key) $("#btnLoginOwner").click();
-window.addEventListener("online", () => { if (!currentRole && CLOUD().url) $("#btnLoginOwner").click(); });
+const packed = o => "#k=" + btoa(JSON.stringify(o));
+const fromHash = () => { try { return JSON.parse(atob(location.hash.slice(3))); } catch (e) { return null; } };
+let memory = fromHash();
+try { if (CLOUD().url && CLOUD().key) memory = CLOUD(); } catch (e) {}
+const manualLogin = $("#btnLoginOwner").onclick;
+$("#btnLoginOwner").onclick = async () => {
+  const conf = { url: $("#clUrl").value.trim(), key: $("#loginOwnerPin").value.trim() };
+  await manualLogin();
+  if (currentRole === "owner") history.replaceState(null, "", packed(conf));
+};
+async function autoLogin() {
+  if (currentRole || !memory?.url || !memory?.key) return;
+  $("#clUrl").value = memory.url; $("#loginOwnerPin").value = memory.key;
+  $("#formLoginOwner").hidden = true; $(".login-sub").textContent = "جارٍ الدخول...";
+  await $("#btnLoginOwner").onclick();
+  $("#formLoginOwner").hidden = false; $(".login-sub").textContent = "لوحة المالك: تابع المكان من أي مكان";
+}
+$("#logoutBtn").onclick = () => { localStorage.removeItem("kashier_cloud"); history.replaceState(null, "", location.pathname); location.reload(); };
+window.addEventListener("online", autoLogin);
+autoLogin();
 </script>
 </body>
 </html>
